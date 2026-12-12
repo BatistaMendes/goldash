@@ -1,0 +1,34 @@
+name: Gerar app (IPA)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+
+      - name: Gerar projeto Xcode
+        run: xcodegen generate
+
+      - name: Compilar
+        run: |
+          xcodebuild -project GolDash.xcodeproj -scheme GolDash -configuration Release \
+            -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Empacotar IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/GolDash.app Payload/
+          zip -qr GolDash.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GolDash-ipa
+          path: GolDash.ipa
